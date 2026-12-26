@@ -209,8 +209,8 @@ func TestHB5_ChildStartIsTwoActions(t *testing.T) {
 // Text PostgreSQL cannot store is the caller's mistake, not a server error.
 func TestHB6_InvalidTextInPathsAndFilters(t *testing.T) {
 	const base = "/api/v1/namespaces/default"
-	for _, path := range []string{"/workflows/order%00", "/workflows/order%ff", "/queues/q%00", "/queues/q%ff",
-		"/workflows?queue=%00", "/workflows?queue=%ff", "/workflows?tag.org=%00", "/workflows?tag.org=%ff"} {
+	// nginx refuses a NUL in the path itself, with its own page; the unit test covers that case.
+	for _, path := range []string{"/workflows/order%ff", "/queues/q%ff", "/workflows?queue=%00", "/workflows?queue=%ff", "/workflows?tag.org=%00", "/workflows?tag.org=%ff"} {
 		code, body := call(t, http.MethodGet, base+path, adminKey, nil)
 		var e api.APIError
 		if err := json.Unmarshal(body, &e); err != nil || code != http.StatusBadRequest || e.Code != "BAD_REQUEST" {
