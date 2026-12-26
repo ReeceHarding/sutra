@@ -92,3 +92,50 @@ func TestPayloadCompression(t *testing.T) {
 		}
 	}
 }
+
+func TestPositiveIntervals(t *testing.T) {
+	t.Setenv("SUTRA_DATABASE_URL", "dbname=sutra")
+	for _, key := range []string{
+		"SUTRA_POLL_TIMEOUT", "SUTRA_WORKFLOW_TASK_LEASE", "SUTRA_TIMER_INTERVAL", "SUTRA_REAPER_INTERVAL",
+		"SUTRA_SCHEDULER_INTERVAL", "SUTRA_ARCHIVE_INTERVAL", "SUTRA_METRICS_INTERVAL",
+	} {
+		for _, tc := range []struct {
+			name, value string
+			bad         bool
+		}{{"zero", "0s", true}, {"negative", "-1s", true}, {"valid", "2s", false}} {
+			t.Run(key+"/"+tc.name, func(t *testing.T) {
+				t.Setenv(key, tc.value)
+				_, err := Load()
+				if tc.bad && (err == nil || !strings.Contains(err.Error(), key+" must be positive")) {
+					t.Fatalf("value %q: want %s error, got %v", tc.value, key, err)
+				}
+				if !tc.bad && err != nil {
+					t.Fatalf("value %q: %v", tc.value, err)
+				}
+			})
+		}
+	}
+}
+
+func TestZeroStorageInterval(t *testing.T) {
+	t.Setenv("SUTRA_DATABASE_URL", "dbname=sutra")
+	t.Setenv("SUTRA_STORAGE_INTERVAL", "0")
+	cfg, err := Load()
+	if err != nil || cfg.StorageInterval != 0 {
+		t.Fatalf("StorageInterval=%v err=%v, want 0 (measurement off)", cfg.StorageInterval, err)
+	}
+}
+
+func TestLogLevel(t *testing.T) {
+	t.Setenv("SUTRA_DATABASE_URL", "dbname=sutra")
+	for _, tc := range []struct {
+		value string
+		bad   bool
+	}{{"", false}, {"debug", false}, {"info", false}, {"warn", false}, {"error", false}, {"WARN", false}, {"verbose", true}, {"info+2", true}} {
+		t.Setenv("SUTRA_LOG_LEVEL", tc.value)
+		_, err := Load()
+		if (err != nil) != tc.bad || (tc.bad && !strings.Contains(err.Error(), "SUTRA_LOG_LEVEL")) {
+			t.Fatalf("level %q: err=%v", tc.value, err)
+		}
+	}
+}

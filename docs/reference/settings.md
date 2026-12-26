@@ -23,6 +23,8 @@ The source of truth is `internal/config/config.go`. `.env.example` shows the sam
 
 Durations use Go format: `500ms`, `30s`, `5m`, `1h`.
 
+`SUTRA_POLL_TIMEOUT`, `SUTRA_WORKFLOW_TASK_LEASE` and the timer, reaper, scheduler, archive and metrics intervals must be greater than zero.
+
 ## Background loop settings
 
 These control when a stuck or crashing background loop counts as unhealthy, and when the process exits. See [Health and supervision](../concepts/health-and-supervision.md).

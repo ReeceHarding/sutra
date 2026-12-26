@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -73,6 +74,12 @@ func Load() (Config, error) {
 	if c.DatabaseURL == "" {
 		// No built-in default: a pod with a missing secret must fail, not quietly try localhost.
 		return c, fmt.Errorf("SUTRA_DATABASE_URL is required")
+	}
+	// Any letter case is accepted, as slog reads the level that way.
+	switch strings.ToLower(c.LogLevel) {
+	case "debug", "info", "warn", "error":
+	default:
+		return c, fmt.Errorf("SUTRA_LOG_LEVEL must be debug, info, warn or error, got %q", c.LogLevel)
 	}
 	var err error
 	if c.DBMaxConns, err = envInt32("SUTRA_DB_MAX_CONNS", 20); err != nil {
@@ -188,6 +195,13 @@ func Load() (Config, error) {
 	} {
 		if *d.dest, err = envDuration(d.key, d.def); err != nil {
 			return c, err
+		}
+		switch d.key {
+		case "SUTRA_POLL_TIMEOUT", "SUTRA_WORKFLOW_TASK_LEASE", "SUTRA_TIMER_INTERVAL", "SUTRA_REAPER_INTERVAL",
+			"SUTRA_SCHEDULER_INTERVAL", "SUTRA_ARCHIVE_INTERVAL", "SUTRA_METRICS_INTERVAL":
+			if *d.dest <= 0 {
+				return c, fmt.Errorf("%s must be positive, got %s", d.key, *d.dest)
+			}
 		}
 	}
 	if c.PayloadGCInterval <= 0 || c.PayloadGCSlice <= 0 || c.PayloadGCGrace < 0 || c.PITRWindow < 0 {
