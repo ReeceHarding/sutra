@@ -17,6 +17,7 @@ Every call under `/api/v1` needs an API key in the `Authorization` header:
 Authorization: Bearer sutra_0123456789abcdef0123456789abcdef01234567
 ```
 
+- `Bearer` may be written in any letter case. The key itself is case-sensitive. A `401` reply has a `WWW-Authenticate: Bearer` header.
 - Keys look like `sutra_` followed by 40 hex characters. Create them with the API or the console. The key is shown once.
 - Each key has a role (`admin`, `client`, `reader`, `worker`, `viewer` or `custom:<name>`) and a namespace. A key with namespace `*` works in every namespace.
 - Auth is on by default. `SUTRA_AUTH=off` turns it off for local dev only.

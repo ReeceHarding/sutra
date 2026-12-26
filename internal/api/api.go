@@ -830,6 +830,7 @@ func (h *Handler) writeErr(w http.ResponseWriter, err error) {
 			status = http.StatusBadRequest
 		case "UNAUTHENTICATED":
 			status = http.StatusUnauthorized
+			w.Header().Set("WWW-Authenticate", "Bearer")
 		case "PERMISSION_DENIED":
 			status = http.StatusForbidden
 		case engine.CodePayloadTooLarge:

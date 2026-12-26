@@ -87,6 +87,17 @@ Examples of cron:
 - `0 9 * * MON-FRI`: 09:00 on weekdays
 - `@hourly`: at the top of every hour
 
+### Daylight saving time
+
+A cron schedule in a timezone that observes daylight saving time can skip a day or run twice when clocks change. With `America/New_York` in 2026:
+
+- `30 2 * * *` does not run on 8 March, because 02:30 does not exist when clocks jump forward.
+- `30 1 * * *` runs twice on 1 November, at 05:30 UTC (01:30 EDT) and 06:30 UTC (01:30 EST), because 01:30 happens twice when clocks fall back.
+
+Each fire gets its own workflow ID (`<schedule id>-<nominal fire time in UTC>`), so Sutra does not remove the second run.
+
+For work that must run exactly once a day (such as billing), use `UTC` or pick a local time outside the changeover hours. Workflows can also read `scheduled_for` to build a business key for deduplication — because the two 1 November fires have different `scheduled_for` timestamps (05:30 and 06:30 UTC), key off the local date (for example `2026-11-01` in `America/New_York`) rather than the raw timestamp so both fires map to the same key. See [Which time is this run for? (ScheduledFor)](#which-time-is-this-run-for-scheduledfor).
+
 ### Overlap: what happens when a fire comes and the last run is still open
 
 Set this with `overlap`. The default is `SKIP`.

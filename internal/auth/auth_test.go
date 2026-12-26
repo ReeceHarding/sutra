@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"errors"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/debrajrout/sutra/sdk/api"
@@ -45,6 +47,35 @@ func TestAllows(t *testing.T) {
 	}
 	if !super.SuperAdmin() || admin.SuperAdmin() {
 		t.Error("SuperAdmin")
+	}
+}
+
+func TestBearerKey(t *testing.T) {
+	for header, want := range map[string]string{
+		"Bearer sutra_Ab1": "sutra_Ab1",
+		"bearer sutra_Ab1": "sutra_Ab1",
+		"BEARER sutra_Ab1": "sutra_Ab1",
+		"Basic sutra_Ab1":  "",
+		"Bearersutra_Ab1":  "",
+		"sutra_Ab1":        "",
+		"Bearer ":          "",
+		"Bearer":           "",
+		"":                 "",
+	} {
+		if got := bearerKey(header); got != want {
+			t.Errorf("bearerKey(%q) = %q, want %q", header, got, want)
+		}
+	}
+}
+
+func TestIdentifyWithoutKey(t *testing.T) {
+	c := &Checker{}
+	for _, header := range []string{"", "Bearer ", "Basic dXNlcg=="} {
+		r := httptest.NewRequest("GET", "/api/v1/whoami", nil)
+		r.Header.Set("Authorization", header)
+		if _, err := c.Identify(r); !errors.Is(err, ErrNoKey) {
+			t.Errorf("%q: got %v, want ErrNoKey", header, err)
+		}
 	}
 }
 

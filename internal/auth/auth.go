@@ -107,14 +107,23 @@ var (
 	ErrBadKey = errors.New("API key is not valid or was revoked")
 )
 
+// bearerKey returns the key from an Authorization header, or "" if there is none.
+// The scheme name is case-insensitive in HTTP. The key is not.
+func bearerKey(header string) string {
+	scheme, key, _ := strings.Cut(header, " ")
+	if !strings.EqualFold(scheme, "Bearer") {
+		return ""
+	}
+	return key
+}
+
 // Identify returns who owns the request's key.
 func (c *Checker) Identify(r *http.Request) (*Identity, error) {
 	if c.Off {
 		return &Identity{Name: "auth-off", Namespace: "*", Role: api.RoleAdmin}, nil
 	}
-	h := r.Header.Get("Authorization")
-	key, ok := strings.CutPrefix(h, "Bearer ")
-	if !ok || key == "" {
+	key := bearerKey(r.Header.Get("Authorization"))
+	if key == "" {
 		return nil, ErrNoKey
 	}
 	digest := sha256.Sum256([]byte(key))

@@ -37,6 +37,85 @@ func TestIntervalNext(t *testing.T) {
 	}
 }
 
+func TestCronDST(t *testing.T) {
+	cases := []struct {
+		name string
+		cron string
+		tz   string
+		from time.Time
+		want time.Time
+	}{
+		{
+			name: "spring gap skips nonexistent day",
+			cron: "30 2 * * *",
+			tz:   "America/New_York",
+			from: time.Date(2026, 3, 7, 8, 0, 0, 0, time.UTC),  // 2026-03-07 03:00 EST
+			want: time.Date(2026, 3, 9, 6, 30, 0, 0, time.UTC), // 2026-03-09 02:30 EDT
+		},
+		{
+			name: "autumn repeat first fire",
+			cron: "30 1 * * *",
+			tz:   "America/New_York",
+			from: time.Date(2026, 11, 1, 4, 0, 0, 0, time.UTC),  // 2026-11-01 00:00 EDT
+			want: time.Date(2026, 11, 1, 5, 30, 0, 0, time.UTC), // 2026-11-01 01:30 EDT
+		},
+		{
+			name: "autumn repeat second fire",
+			cron: "30 1 * * *",
+			tz:   "America/New_York",
+			from: time.Date(2026, 11, 1, 5, 30, 0, 0, time.UTC), // 2026-11-01 01:30 EDT
+			want: time.Date(2026, 11, 1, 6, 30, 0, 0, time.UTC), // 2026-11-01 01:30 EST
+		},
+		{
+			name: "hourly across spring gap",
+			cron: "0 * * * *",
+			tz:   "America/New_York",
+			from: time.Date(2026, 3, 8, 6, 0, 0, 0, time.UTC), // 2026-03-08 01:00 EST
+			want: time.Date(2026, 3, 8, 7, 0, 0, 0, time.UTC), // 2026-03-08 03:00 EDT
+		},
+		{
+			name: "hourly across autumn repeat first",
+			cron: "0 * * * *",
+			tz:   "America/New_York",
+			from: time.Date(2026, 11, 1, 5, 0, 0, 0, time.UTC), // 2026-11-01 01:00 EDT
+			want: time.Date(2026, 11, 1, 6, 0, 0, 0, time.UTC), // 2026-11-01 01:00 EST
+		},
+		{
+			name: "hourly across autumn repeat second",
+			cron: "0 * * * *",
+			tz:   "America/New_York",
+			from: time.Date(2026, 11, 1, 6, 0, 0, 0, time.UTC), // 2026-11-01 01:00 EST
+			want: time.Date(2026, 11, 1, 7, 0, 0, 0, time.UTC), // 2026-11-01 02:00 EST
+		},
+		{
+			name: "utc spring unaffected",
+			cron: "30 2 * * *",
+			tz:   "UTC",
+			from: time.Date(2026, 3, 7, 3, 0, 0, 0, time.UTC),
+			want: time.Date(2026, 3, 8, 2, 30, 0, 0, time.UTC),
+		},
+		{
+			name: "utc autumn unaffected",
+			cron: "30 1 * * *",
+			tz:   "UTC",
+			from: time.Date(2026, 11, 1, 1, 30, 0, 0, time.UTC),
+			want: time.Date(2026, 11, 2, 1, 30, 0, 0, time.UTC),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := compileSpec(api.ScheduleSpec{Cron: tc.cron, Timezone: tc.tz}, tc.from)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, ok := c.next(tc.from)
+			if !ok || !got.Equal(tc.want) {
+				t.Fatalf("next(%v) = %v (ok=%v), want %v", tc.from, got, ok, tc.want)
+			}
+		})
+	}
+}
+
 func TestSpecErrors(t *testing.T) {
 	bad := []api.ScheduleSpec{{}, {Cron: "nope"}, {Cron: "* * * * *", Interval: api.Duration(time.Minute)}, {Interval: api.Duration(time.Millisecond)}, {Cron: "@daily", Timezone: "Mars/Base"}}
 	for i, s := range bad {

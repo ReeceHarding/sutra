@@ -5,8 +5,19 @@ import (
 	"testing"
 
 	"github.com/debrajrout/sutra/internal/auth"
+	"github.com/debrajrout/sutra/internal/engine"
 	"github.com/debrajrout/sutra/sdk/api"
 )
+
+func TestUnauthenticatedNamesTheScheme(t *testing.T) {
+	for code, want := range map[string]string{"UNAUTHENTICATED": "Bearer", "PERMISSION_DENIED": ""} {
+		w := httptest.NewRecorder()
+		(&Handler{}).writeErr(w, &engine.Error{Code: code, Msg: "no"})
+		if got := w.Header().Get("WWW-Authenticate"); got != want {
+			t.Errorf("%s (%d): WWW-Authenticate = %q, want %q", code, w.Code, got, want)
+		}
+	}
+}
 
 func TestScopedCommands(t *testing.T) {
 	p := &api.AccessRole{Name: "custom:orders", Permissions: []string{"workflow.work"}, Queues: []string{"orders"}, WorkflowTypes: []string{"Purchase"}}
