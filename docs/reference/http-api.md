@@ -76,7 +76,7 @@ Every error reply has this body, with a matching HTTP status:
 
 | Code | HTTP status | Meaning |
 |---|---|---|
-| `BAD_REQUEST` | 400 | Bad JSON, missing field, bad `wait`, bad ID, unknown policy, bad schedule spec |
+| `BAD_REQUEST` | 400 | Path or query that is not valid UTF-8 or has a NUL byte, bad JSON, missing field, bad `wait`, bad ID, unknown policy, bad schedule spec |
 | `UNAUTHENTICATED` | 401 | No `Authorization` header, or the key is wrong or revoked. Check the key. Do not retry with the same key. |
 | `PERMISSION_DENIED` | 403 | The key is valid, but its role or namespace does not allow this call. The error message names the key, role and namespace. |
 | `NOT_FOUND` | 404 | The workflow, or its open run, does not exist |

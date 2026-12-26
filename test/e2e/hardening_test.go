@@ -205,3 +205,23 @@ func TestHB5_ChildStartIsTwoActions(t *testing.T) {
 		t.Fatalf("parent actions: %+v %v", sum.Actions, err)
 	}
 }
+
+// Text PostgreSQL cannot store is the caller's mistake, not a server error.
+func TestHB6_InvalidTextInPathsAndFilters(t *testing.T) {
+	const base = "/api/v1/namespaces/default"
+	for _, path := range []string{"/workflows/order%00", "/workflows/order%ff", "/queues/q%00", "/queues/q%ff",
+		"/workflows?queue=%00", "/workflows?queue=%ff", "/workflows?tag.org=%00", "/workflows?tag.org=%ff"} {
+		code, body := call(t, http.MethodGet, base+path, adminKey, nil)
+		var e api.APIError
+		if err := json.Unmarshal(body, &e); err != nil || code != http.StatusBadRequest || e.Code != "BAD_REQUEST" {
+			t.Errorf("%s: %d %s", path, code, body)
+		}
+	}
+	name := url.PathEscape("order 9 🚀 注文")
+	if code, body := call(t, http.MethodGet, base+"/workflows?queue="+url.QueryEscape("order 9 🚀 注文")+"&tag.région=ü", adminKey, nil); code != http.StatusOK {
+		t.Errorf("search: %d %s", code, body)
+	}
+	if code, body := call(t, http.MethodGet, base+"/workflows/"+name, adminKey, nil); code != http.StatusNotFound {
+		t.Errorf("workflow: %d %s", code, body)
+	}
+}

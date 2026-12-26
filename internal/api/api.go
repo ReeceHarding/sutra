@@ -12,6 +12,8 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -191,6 +193,10 @@ func (h *Handler) guard(pattern, need string, fn http.HandlerFunc) http.Handler 
 			}
 			return
 		}
+		if !validRequestText(r.URL) {
+			h.writeErr(sw, badRequest("the path and query must be valid UTF-8 without NUL"))
+			return
+		}
 		if ns := r.PathValue("ns"); ns != "" && !id.Allows(ns, need) {
 			allowed, checkErr := h.scopedAccess(r, id, pattern)
 			if checkErr != nil {
@@ -227,6 +233,21 @@ func (h *Handler) guard(pattern, need string, fn http.HandlerFunc) http.Handler 
 		}
 		fn(sw, r.WithContext(auth.With(r.Context(), id)))
 	})
+}
+
+// validRequestText reports whether the decoded path and query can be compared with
+// text columns. Otherwise the database rejects them and it looks like an outage.
+// There is no length limit: older rows can have long names.
+func validRequestText(u *url.URL) bool {
+	if !engine.ValidText(u.Path) {
+		return false
+	}
+	for name, values := range u.Query() {
+		if !engine.ValidText(name) || slices.ContainsFunc(values, func(v string) bool { return !engine.ValidText(v) }) {
+			return false
+		}
+	}
+	return true
 }
 
 func (h *Handler) namespaceOpen(w http.ResponseWriter, ctx context.Context, ns string, id *auth.Identity) bool {

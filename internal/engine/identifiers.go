@@ -8,8 +8,13 @@ import (
 // MaxIndexedIdentifierBytes leaves room for composite B-tree keys.
 const MaxIndexedIdentifierBytes = 512
 
+// ValidText reports whether PostgreSQL can store value: valid UTF-8 without NUL.
+func ValidText(value string) bool {
+	return utf8.ValidString(value) && !strings.ContainsRune(value, 0)
+}
+
 func ValidateIndexedIdentifier(field, value string) error {
-	if len(value) > MaxIndexedIdentifierBytes || !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
+	if len(value) > MaxIndexedIdentifierBytes || !ValidText(value) {
 		return errf(CodeBadRequest, "%s must be valid UTF-8 without NUL and at most %d bytes", field, MaxIndexedIdentifierBytes)
 	}
 	return nil
