@@ -49,6 +49,7 @@ func main() {
 		usage(os.Stderr)
 		os.Exit(2)
 	}
+	verifyOpts := parseArgs(os.Args[1], os.Args[2:])
 	cfg, err := config.Load()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "config:", err)
@@ -66,7 +67,7 @@ func main() {
 		err = migrate(ctx, cfg, log)
 	case "verify-payloads":
 		var missing bool
-		missing, err = verifyPayloads(ctx, cfg, os.Args[2:])
+		missing, err = verifyPayloads(ctx, cfg, verifyOpts)
 		if err == nil && missing {
 			os.Exit(1)
 		}
@@ -105,18 +106,37 @@ commands:
   help | -h | --help                                    Show this help.`)
 }
 
+type verifyOptions struct {
+	ns          string
+	asJSON      bool
+	concurrency int
+}
+
+// parseArgs handles everything after the command name. It runs before the settings are
+// loaded, and exits for help or for an argument the command does not take.
+func parseArgs(command string, args []string) (opts verifyOptions) {
+	fs := flag.NewFlagSet("sutra "+command, flag.ExitOnError)
+	if command == "verify-payloads" {
+		fs.StringVar(&opts.ns, "ns", "", "only this namespace (default: all)")
+		fs.BoolVar(&opts.asJSON, "json", false, "print the result as JSON")
+		fs.IntVar(&opts.concurrency, "concurrency", 16, "object checks at once")
+	}
+	fs.Parse(args) //nolint:errcheck // ExitOnError
+	if fs.NArg() > 0 {
+		fmt.Fprintf(fs.Output(), "unexpected argument %q\n", fs.Arg(0))
+		fs.Usage()
+		os.Exit(2)
+	}
+	return opts
+}
+
 // verifyPayloads checks that every stored payload reference has its GCS object
 // (docs/guides/restore-runbook.md). It only reads. Exit code 1 = some are missing.
-func verifyPayloads(ctx context.Context, cfg config.Config, args []string) (missing bool, err error) {
-	fs := flag.NewFlagSet("verify-payloads", flag.ExitOnError)
-	ns := fs.String("ns", "", "only this namespace (default: all)")
-	asJSON := fs.Bool("json", false, "print the result as JSON")
-	conc := fs.Int("concurrency", 16, "object checks at once")
-	fs.Parse(args) //nolint:errcheck // ExitOnError
+func verifyPayloads(ctx context.Context, cfg config.Config, opts verifyOptions) (missing bool, err error) {
 	if cfg.GCSBucket == "" {
 		return false, fmt.Errorf("SUTRA_GCS_BUCKET is not set: there are no payload objects to check")
 	}
-	db, err := store.Open(ctx, cfg.DatabaseURL, int32(*conc+2), cfg.DBNamespaceLockMaxConns)
+	db, err := store.Open(ctx, cfg.DatabaseURL, int32(opts.concurrency+2), cfg.DBNamespaceLockMaxConns)
 	if err != nil {
 		return false, err
 	}
@@ -127,15 +147,15 @@ func verifyPayloads(ctx context.Context, cfg config.Config, args []string) (miss
 	}
 	payloads.Compress = cfg.PayloadCompression == payload.CompressionZstd
 	defer payloads.Close()
-	res, err := payloadgc.Verify(ctx, db, payloads, *ns, *conc, func(r payloadgc.VerifyResult) {
-		if !*asJSON {
+	res, err := payloadgc.Verify(ctx, db, payloads, opts.ns, opts.concurrency, func(r payloadgc.VerifyResult) {
+		if !opts.asJSON {
 			fmt.Fprintf(os.Stderr, "... %d references, %d objects checked, %d missing\n", r.Refs, r.Objects, len(r.Missing))
 		}
 	})
 	if err != nil {
 		return false, err
 	}
-	if *asJSON {
+	if opts.asJSON {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		return len(res.Missing) > 0, enc.Encode(res)

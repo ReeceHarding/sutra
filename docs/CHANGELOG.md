@@ -2,6 +2,7 @@
 
 ## v0.1.0-beta.6 (unreleased)
 
+- `sutra server`, `migrate` and `verify-payloads` check their arguments before reading any settings. `-h` and `--help` show help, and an unknown flag or extra argument exits with code `2`. Before this, `sutra migrate --help` applied the pending migrations.
 - `sutra-history -diff` accepts `-ignore-inputs` after both filenames and reports unreadable or invalid files with exit code `2`, so scripts can reserve `1` for differences.
 - `sutra help`, `-h` and `--help` now list commands without database settings. Unknown commands show an error and the same help.
 - `Authorization: bearer <key>` now works in any letter case, and a `401` reply names the scheme in `WWW-Authenticate`. Before this, a lowercase `bearer` got "missing API key".

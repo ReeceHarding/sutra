@@ -24,6 +24,8 @@ func TestCLIWithoutSettings(t *testing.T) {
 		code int
 		want string
 		help bool
+		// stderr marks a successful command that prints to standard error, as the flag package does.
+		stderr bool
 	}{
 		{name: "help", args: []string{"help"}, help: true},
 		{name: "short help", args: []string{"-h"}, help: true},
@@ -34,6 +36,12 @@ func TestCLIWithoutSettings(t *testing.T) {
 		{name: "server", args: []string{"server"}, code: 2, want: "config: SUTRA_DATABASE_URL is required"},
 		{name: "migrate", args: []string{"migrate"}, code: 2, want: "config: SUTRA_DATABASE_URL is required"},
 		{name: "verify payloads", args: []string{"verify-payloads"}, code: 2, want: "config: SUTRA_DATABASE_URL is required"},
+		{name: "server help", args: []string{"server", "-h"}, want: "Usage of sutra server:", stderr: true},
+		{name: "migrate help", args: []string{"migrate", "--help"}, want: "Usage of sutra migrate:", stderr: true},
+		{name: "verify payloads help", args: []string{"verify-payloads", "-h"}, want: "-concurrency", stderr: true},
+		{name: "migrate unknown flag", args: []string{"migrate", "--dry-run"}, code: 2, want: "flag provided but not defined: -dry-run"},
+		{name: "server extra argument", args: []string{"server", "extra"}, code: 2, want: `unexpected argument "extra"`},
+		{name: "verify payloads extra argument", args: []string{"verify-payloads", "extra"}, code: 2, want: `unexpected argument "extra"`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := exec.Command(os.Args[0], append([]string{"-test.run=^TestCLIWithoutSettings$", "--"}, tt.args...)...)
@@ -52,7 +60,7 @@ func TestCLIWithoutSettings(t *testing.T) {
 				t.Errorf("exit code = %d, want %d (stdout=%q, stderr=%q)", code, tt.code, stdout.String(), stderr.String())
 			}
 			out, other := stdout.String(), stderr.String()
-			if tt.code != 0 {
+			if tt.code != 0 || tt.stderr {
 				out, other = other, out
 			}
 			if other != "" || !strings.Contains(out, tt.want) {
