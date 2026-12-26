@@ -192,7 +192,7 @@ Staging is for big fan-outs. See [Payloads and GCS](../concepts/payloads-and-gcs
 | `IsNamespaceLimited(err)` | A namespace limit refused a new run. See [Namespace limits](../concepts/namespace-limits.md). |
 | `NamespaceLimitError` | The typed error behind `IsNamespaceLimited`. It has `Code` and `RetryAfter`. Use `errors.As`. |
 | `WorkflowFailedError` | Returned by `Get` when a run did not complete. `Status` is `FAILED` or `TERMINATED`. |
-| `ErrCanceled` | Returned by durable calls whose context was canceled. |
+| `ErrCanceled` | Returned by durable calls whose context was canceled. A cancellation that `sutra.Run` returns wrapped is a new value, so `err == sutra.ErrCanceled` and `errors.Is(err, sutra.ErrCanceled)` are false for it. Check it with `IsCanceled(err)`. |
 | `APIError` | An error response from the server. It has `Status`, `Code`, `Message` and `RetryAfter`. |
 
 ## Schedules

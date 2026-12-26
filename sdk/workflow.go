@@ -882,9 +882,13 @@ func (s *Selector) Select(ctx Context) {
 }
 
 func toAPIError(err error) *api.Error {
-	var e *api.Error
-	if errors.As(err, &e) {
-		return e
+	if direct, ok := err.(*api.Error); ok {
+		return direct
+	}
+	var inner *api.Error
+	if errors.As(err, &inner) {
+		// A new value keeps the added context without changing shared errors such as ErrCanceled.
+		return &api.Error{Type: inner.Type, Message: err.Error(), NonRetryable: inner.NonRetryable}
 	}
 	return &api.Error{Type: "Error", Message: err.Error()}
 }

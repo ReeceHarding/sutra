@@ -90,6 +90,7 @@ Rules:
 - `NewNonRetryableError` is never retried.
 - A plain Go error (from `errors.New`, for example) is retried, with type `Error`.
 - A panic inside the activity is retried, with type `Panic`.
+- A wrapped `sutra.Error`, such as `fmt.Errorf("charge order 42: %w", err)`, keeps its type and retry setting. Its message is the full wrapped text, for example `charge order 42: GatewayDown: 503`.
 
 When every attempt has failed, the workflow's `Get` returns the last error. You can check its type with `errors.As` on `*sutra.Error`.
 
