@@ -10,6 +10,7 @@
 - **Security:** `sutra-history -h` and its flag errors no longer print the value of `SUTRA_API_KEY`. If that output went to a shared log, rotate the key.
 - A server that shuts down during a usage flush no longer writes the same counts twice. A lost connection at that moment [can still do so](concepts/usage.md#limits).
 - A queue or concurrency group limit that does not fit in the database now gets `400`, not `503`, so the SDK no longer retries it. A `PATCH` that sends a `burst` below 1 now replies with the stored value, 1.
+- The Go SDK's `NewClient` now returns an error when the server URL is not an `http` or `https` URL with a host, such as `localhost:7233`. Before this, the first call retried for the whole `RetryFor` before it failed. A trailing slash is now removed.
 - Storage over time now counts the full gap when `SUTRA_STORAGE_INTERVAL` is longer than 2 hours.
 - The console dialog that shows a new API key no longer closes on Escape. The key is shown only once, so use the close icon or button.
 

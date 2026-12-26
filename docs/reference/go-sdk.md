@@ -24,7 +24,7 @@ c, err := sutra.NewClient(sutra.ClientOptions{
 
 | `ClientOptions` field | What it does | Default |
 |---|---|---|
-| `URL` | Address of the Sutra server | none |
+| `URL` | Address of the Sutra server, starting with `http://` or `https://` | none |
 | `Namespace` | Keeps one project's workflows apart from another's | `default` |
 | `APIKey` | Key sent with every call | none |
 | `RetryFor` | How long calls retry while the server is unreachable | 2 minutes |
