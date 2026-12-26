@@ -118,9 +118,27 @@ func TestCronDST(t *testing.T) {
 
 func TestSpecErrors(t *testing.T) {
 	bad := []api.ScheduleSpec{{}, {Cron: "nope"}, {Cron: "* * * * *", Interval: api.Duration(time.Minute)}, {Interval: api.Duration(time.Millisecond)}, {Cron: "@daily", Timezone: "Mars/Base"}}
+	now := time.Now()
+	earlier := now.Add(-time.Second)
+	bad = append(bad,
+		api.ScheduleSpec{Cron: "0 0 31 2 *"},
+		api.ScheduleSpec{Cron: "@hourly", StartAt: &now, EndAt: &earlier},
+		api.ScheduleSpec{Interval: api.Duration(time.Minute), StartAt: &now, EndAt: &earlier},
+	)
 	for i, s := range bad {
 		if _, err := compileSpec(s, time.Now()); err == nil {
 			t.Errorf("case %d should fail", i)
+		}
+	}
+	past := now.Add(-time.Hour)
+	before := past.Add(-time.Hour)
+	for i, s := range []api.ScheduleSpec{
+		{Cron: "0 0 29 2 *"},
+		{Cron: "@hourly", StartAt: &now, EndAt: &now},
+		{Cron: "@hourly", StartAt: &before, EndAt: &past},
+	} {
+		if _, err := compileSpec(s, now); err != nil {
+			t.Errorf("valid case %d: %v", i, err)
 		}
 	}
 }

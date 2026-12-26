@@ -48,6 +48,10 @@ func compileSpec(s api.ScheduleSpec, created time.Time) (*compiledSpec, error) {
 		if err != nil {
 			return nil, fmt.Errorf("bad cron %q: %v", s.Cron, err)
 		}
+		// Next returns the zero time when it finds no match, as for 31 February.
+		if sched.Next(created).IsZero() {
+			return nil, fmt.Errorf("cron %q never fires: no date matches it", s.Cron)
+		}
 		c.cron = sched
 	case s.Interval.D() >= time.Second:
 		c.interval = s.Interval.D()
@@ -60,6 +64,9 @@ func compileSpec(s api.ScheduleSpec, created time.Time) (*compiledSpec, error) {
 	}
 	if c.jitter < 0 {
 		return nil, errors.New("jitter must not be negative")
+	}
+	if c.start != nil && c.end != nil && c.end.Before(*c.start) {
+		return nil, errors.New("end_at must not be earlier than start_at")
 	}
 	return c, nil
 }

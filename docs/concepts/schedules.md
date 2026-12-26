@@ -161,7 +161,7 @@ The default window is 1 hour. Set it when you create the schedule.
 
 ### Bad settings
 
-Sutra checks the spec when you create or change a schedule. Bad input gets `400 BAD_REQUEST`: a bad cron, an unknown timezone, both `cron` and `interval`, neither, an unknown overlap, a negative `execution_timeout` or `run_timeout`, a `priority` outside the 32-bit range, or an `action.input` bigger than 64 KB.
+Sutra checks the spec when you create or change a schedule. Bad input gets `400 BAD_REQUEST`: a bad cron, a cron that matches no date (such as `0 0 31 2 *`), an `end_at` earlier than `start_at`, an unknown timezone, both `cron` and `interval`, neither, an unknown overlap, a negative `execution_timeout` or `run_timeout`, a `priority` outside the 32-bit range, or an `action.input` bigger than 64 KB.
 
 If a spec is still bad when a fire is due (for example after a version change), Sutra pauses the schedule. The note says `paused by Sutra: ...`. Fix the spec, then resume it. The same happens if the workflow cannot be started because of the action's settings. Other schedules keep firing.
 
